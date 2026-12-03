@@ -553,10 +553,10 @@ ul {
 <ul>
 <li>\(a\) is an element of set \(A\): \(a\in A\).</li>
 <li>\(A\) is a subset of \(B\) : \(A\subseteq B\), meaning \(\forall x\ x\in A \implies x\in B\).</li>
-<li>Set with elements \(x_1,\dots, x_k\): \(\{x_1,\dots, x_k\}\). Set with no elements, <i>i.e.</i>, the empty set: \(\{\}\).</li>
-<li>Subset of \(A\) with elements satisfying some predicate \(p\): \(\{x\in A\ |\ p(x)\}\).</li>
-<li>Union of sets \(A\) and  \(B\): \(A\cup B\); \(x\in A\cup B\iff x\in A \lor x\in B\).</li>
-<li>Intersection of sets \(A\) and  \(B\): \(A\cap B\); \(x\in A\cap B\iff x\in A \land x\in B\).</li>
+<li>The set with elements \(x_1,\dots, x_k\): \(\{x_1,\dots, x_k\}\). The set with no elements, <i>i.e.</i>, the empty set: \(\{\}\).</li>
+<li>The subset of \(A\) with only those elements satisfying some predicate \(p\): \(\{x\in A\ |\ p(x)\}\).</li>
+<li>The union of sets \(A\) and  \(B\): \(A\cup B\); \(x\in A\cup B\iff x\in A \lor x\in B\).</li>
+<li>The intersection of sets \(A\) and  \(B\): \(A\cap B\); \(x\in A\cap B\iff x\in A \land x\in B\).</li>
 </ul>
 <h2>Axioms of Zermelo-Fraenkel Set Theory</h2>
 <ul>
@@ -567,12 +567,12 @@ ul {
 <li><b>Union</b>: For every set of sets \(S\), there exists a set that contains every element of every set in \(S\).</li>
 <li><b>Collection</b> (schema): For every set \(A\) and every function \(f\) with domain \(A\), there is a set \(B\) for which the range of \(f\) is a subset.</li>
 <li><b>Infinity</b>:There is a set \(A\) for which the empty set \(\{\}\in A\) and if \(a\in A\) so is \(a \cup \{a\}\in A\).</li>
-<li><b>Power Set</b>: For every set \(A\) there is a set \(B\) that contains every subset of \(A\). Note: the power set of \(A\) is \(2^A = \{x\in B\ |\ x\subseteq A\}\).</li>
+<li><b>Power Set</b>: For every set \(A\) there is a set \(B\) that contains every subset of \(A\). Note: the power set of \(A\) is \({2^A = \{x\in B\ |\ x\subseteq A\}}\).</li>
 </ul>
 <h2>Axiom of Choice</h2>
 <p>Given ZF, the following axioms are equivalent:
 <ul>
-<li><b>Well-Ordering</b>: For every set \(A\) there is a total order \(\leq\) such that every nonempty subset of \(A\) has a least element. A total order \(\leq\) on \(A\) is a binary relation such that if \(a\in A\) and \(b\in A\), then \(\ a\leq b\ \) or \(\ b\leq a\ \) and if both then \(\ a=b,\ \) and if \(a\in A\) and \(b\in A\) and \(c\in A\) and \(a\leq b\) and \(b\leq c\), then \(a\leq c\). \(m\in B\) is a least element of \(B\) if \(\ \forall b\in B\ \ m\leq b\).</li>
+<li><b>Well-Ordering</b>: For every set \(A\) there is a total order \(\leq\) such that every nonempty subset of \(A\) has a least element. A total order \(\leq\) on \(A\) is a binary relation such that if \(a\in A\) and \(b\in A\), then \(\ a\leq b\ \) or \(\ b\leq a\ \) and if both then \(\ {a=b,}\ \) and if \(a\in A\) and \(b\in A\) and \(c\in A\) and \(a\leq b\) and \(b\leq c\), then \(a\leq c\). \(m\in B\) is a least element of \(B\) if \(\ {\forall b\in B\ \ m\leq b}\).</li>
 <li><b>Choice</b>: For every set \(S\) whose elements are all nonempty, there exist a choice function \(f\) from \(S\) to the union of the elements of \(S\) such that \(\forall s\in S\ f(s)\in s\).</li>
 </ul>
 <p>When added to ZF, either of these give ZFC.</p>
