@@ -18,28 +18,8 @@ MathJax = {
 <script>
 /****************************************************************
 Ideas:
-       draw counting numbers one-by-one as dots labeled with digits
-                labeled also with sets {}, {{}}, {{},{{}}}, ...
-       add rationals: halves, then thirds, then fourths, ...
-                labeling only newly-added fractions
-       add a few algebraics and transcendentals
-       show gaussian integers
-       discussions: sets, algebraic numbers, transcendentals
-                ordinals and cardinals; well-ordering
-       modular [clock] arithmetic; additive group; ring
-                                   multiplicative group (coprime, gcd)
-                                   field if above covers all but 0 (i.e. Z_p)
-                clock animation?
-       positional notation: decimal, binary, hex, base i-1
-                animation: "counting" on complex plane
-                for base 1-i, first convert gaussian integer to hex
-                   (separately for real and imaginary parts, then
-                    convert each position independently)
-                   (for negative real or imag, may need to convert to
-                    -a+b, where -a is an extra set of bits to the left)
-           p-adic numbers
-       finite fields [besides just mod p?]
-                interactive secret sharing?
+       p-adic numbers
+       interactive secret sharing?
        matrices and Gaussian elimination
 
 ****************************************************************/
@@ -166,6 +146,7 @@ var counter;
 function animatecount(dt) {
   ctx.clearRect(-cwidth/2,-cheight/2,cwidth,cheight);
   if (dt) {
+    timer = clearInterval(timer);
     counter = 0;
     timer = setInterval(drawcount,dt);
   } else {
@@ -194,6 +175,7 @@ function drawcount() {
 
 function animatenegs(dt) {
   if (dt) {
+    timer=clearInterval(timer);
     counter = 1;
     timer=setInterval(drawnegs,dt);
   } else {
@@ -222,6 +204,7 @@ var ftimer;
 var fcounter;
 
 function animatefracs(dt) {
+  ftimer=clearInterval(ftimer);
   fcounter = 2;
   ftimer=setInterval(drawallfracs,dt)
 }
@@ -513,7 +496,7 @@ ul {
 <p>More generally, we can choose any integer \(m > 0\) and represent each integer \(x\) with its remainder when divided by \(m\), written \(x\bmod m\). We can then modify addition and multiplication by replacing the usual result by its remainder when divided by \(m\). This is called clock arithmetic, more formally known as modular arithmetic with modulus \(m\). It&rsquo;s not hard to see, at least for \(m > 1\), that the resulting structure comprising \(0\) through \(m-1\) is a ring, usually written as \(\mathbb{Z}/m\mathbb{Z}\). It turns out that if \(m\) is prime, it&rsquo;s a <span onclick="showpopup(this,'xgcd')">field</span>!
 </p>There are other finite fields. In fact, for any prime \(p\) and integer power \(n > 0\), there is exactly one field with \(p^n\) elements, \(\text{GF}(p^n)\). We've already seen that \(\text{GF}(p) = \mathbb{Z}/p\mathbb{Z}\); for \(n>1\), \(\text{GF}(p^n)\) is harder to describe, and we have a choice how to write the elements&mdash;while it&rsquo;s natural to write \(0,1,\dots,p-1\) for the corresponding sums of repeated \(1\)s, we have choices for the other elements. Note that if you sum \(p\) copies of any element of \(\text{GF}(p^n)\), the result is \(0\); \(p\) is called the characteristic of the field.</p>
 <p>As an example, here are the addition and multiplication tables for a ring and a field, each with nine elements. If you look carefully at the tables for \(\text{GF}(9)\), you will find \(\mathbb{Z}/3\mathbb{Z}=\text{GF}(3)\) embedded in the upper left corner.</p>
-<table class='optables'><caption>\(\mathbb{Z}/9\mathbb{Z}\quad\quad\quad\quad\quad\quad\quad\quad\quad\quad\quad\quad\quad\quad\text{GF}(9)\)</caption><tr><td>
+<table class='optables'><caption>\(\mathbb{Z}/9\mathbb{Z}\qquad\qquad\qquad\qquad\qquad\qquad\qquad\text{GF}(9)\)</caption><tr><td>
 <table class='optable'><tr><th>+</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th></tr><tr><th>0</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td></tr><tr><th>1</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>0</td></tr><tr><th>2</th><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>0</td><td>1</td></tr><tr><th>3</th><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>0</td><td>1</td><td>2</td></tr><tr><th>4</th><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>0</td><td>1</td><td>2</td><td>3</td></tr><tr><th>5</th><td>5</td><td>6</td><td>7</td><td>8</td><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr><tr><th>6</th><td>6</td><td>7</td><td>8</td><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr><tr><th>7</th><td>7</td><td>8</td><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr><tr><th>8</th><td>8</td><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td></tr></table></td><td>
 <table class='optable'><tr><th>&times;</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th></tr><tr><th>0</th><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th>1</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td></tr><tr><th>2</th><td>0</td><td>2</td><td>4</td><td>6</td><td>8</td><td>1</td><td>3</td><td>5</td><td>7</td></tr><tr><th>3</th><td>0</td><td>3</td><td>6</td><td>0</td><td>3</td><td>6</td><td>0</td><td>3</td><td>6</td></tr><tr><th>4</th><td>0</td><td>4</td><td>8</td><td>3</td><td>7</td><td>2</td><td>6</td><td>1</td><td>5</td></tr><tr><th>5</th><td>0</td><td>5</td><td>1</td><td>6</td><td>2</td><td>7</td><td>3</td><td>8</td><td>4</td></tr><tr><th>6</th><td>0</td><td>6</td><td>3</td><td>0</td><td>6</td><td>3</td><td>0</td><td>6</td><td>3</td></tr><tr><th>7</th><td>0</td><td>7</td><td>5</td><td>3</td><td>1</td><td>8</td><td>6</td><td>4</td><td>2</td></tr><tr><th>8</th><td>0</td><td>8</td><td>7</td><td>6</td><td>5</td><td>4</td><td>3</td><td>2</td><td>1</td></tr></table></td><td>
 &nbsp;&nbsp;</td><td>
@@ -534,6 +517,7 @@ ul {
 <p>It is somewhat natural to define the counting numbers as sets. \(0 = \{\}\) and \(n+1 = n \cup \{n\}\). So, for example, \(1 = \{0\} = \{\{\}\}\) and \(2 = \{0,1\} = \{\{\},\{\{\}\}\}\). We can then take the union of all the counting numbers and get the first infinite ordinal, \(\omega\), which can also be thought of as the set of natural numbers, \(\mathbb{N}\). We call this an ordinal because it is naturally well-ordered by \(\subseteq\). In fact, each counting number can be considered to be an ordinal (a well-ordering type) as well as a cardinal (answering &ldquo;how many?&rdquo;); each finite cardinal is the answer to the self-referential question &ldquo;how many elements do I have?&rdquo; But infinite ordinals and cardinals differ. We call the cardinality of \(\omega\) (the first infinite ordinal) \(\aleph_0\) (pronounced &ldquo;aleph naught&rdquo; <i>aka</i> countable infinity). We can add \(1\) to \(\omega\) in the same way we did for finite ordinals, but \(\omega+1\) has the same cardinality as \(\omega\).</p>
 <p>Successively bigger cardinals are numbered with successive ordinals, so the first uncountable cardinal is \(\aleph_1\). The number of real numbers is called the cardinality of the continuum and written as \(\mathfrak{c}\) or \(2^{\aleph_0}\). That the number of reals is \(2^{\aleph_0}\) is fairly clear when we represent real numbers in binary. Just taking reals in the interval (0,2], we use the <span onclick="showpopup(this,'ntp')">nonterminating representation</span> of each real to determine the unique infinite subset of \(\mathbb{N}\) which contains \(n\) exactly when the bit whose place value is \(2^{-n}\) is a \(1\). The conintuum hypothesis states that \(\mathfrak{c} = \aleph_1\).</p>
 <p>The rational numbers are a subset of the real numbers. How many rational numbers are there? \(\aleph_0\), since we can enumerate all the rational numbers (uniquely written as \(\frac{n}{d}\) with \(d > 0\) and  \(\gcd(n,d)=1\)) in order of \(\max(\left|n\right|,d)\). There&rsquo;s an even larger subset of real numbers called algebraic real numbers. These are real zeroes of nonzero polynomials with integer coefficients. The rationals are all algebraic, as they are zeroes of \({dx-n}\). But some irrationals are also algebraic, <i>e.g.</i>, \(\sqrt{2}\) is a zero of \({x^2-2}\). Since we can enumerate all polynomials with integer coefficients in order of the maximum of the degree of the polynomial and the absolute values of the coefficients, and there are at most \(d\) zeroes of a degree-\(d\) polynomial, there are still only \(\aleph_0\) algebraic reals. That means almost all real numbers are not algebraic; such real numbers are called <i>transcendental</i>.</p>
+<p>But it&rsquo;s actual much worse than that. A <i>computable</i> real number is one for which there is an algorithm that can compute the number to arbitrary precision, <i>e.g.</i>, by enumerating the terms of its <span onclick="showpopup(this,'cf')">regular continued fraction</span>. Many transcendental numbers fall into this category, but there are only countably many algorithms. Perhaps even worse, there are only countably many specifications, so almost all real numbers are essentially unknowable.</p>
 <div id='inj' class='popup' onclick="this.style.display='none'")>
 <p>A function is <i>injective</i> if no two elements of its domain (<i>i.e.</i>, its set of inputs) map to the same element of its codomain (<i>i.e.</i>, its set of possible outputs). So there&rsquo;s a one-to-one correspondence between the domain of the function and its range (<i>i.e.</i>, its set of actual outputs). A function is <i>surjective</i> if its range and codomain are the same. A function is <i>bijective</i> if it is both injective and surjective. Such a function is a one-to-one correspondence, a <i>bijection</i>.</p>
 </div>
@@ -593,10 +577,29 @@ ul {
 </ul>
 <p>When added to ZF, either of these give ZFC.</p>
 </div>
-<div id='ntp' class='popup' onclick="this.style.display='none'")>
+<div id='ntp' class='popup' onclick="this.style.display='none'">
 <h2>Nonterminating Positional Notation</h2>
 <p>When we represent a positive real number in positional notation, we can always choose to use a nonterminating representation. Given a terminating representation, we append a radix point if not already present, then we append an infinite string of zeroes. Then, in radix \(b\), we replace the rightmost nonzero digit \(d\) with the digit \(d-1\) (or we remove it if the number was a nonnegative power of \(b\)) and then replace each \(0\) to the right with \(b-1\). For example, in binary, \(100\) can be replaced by \(11.11111\dots\), while in decimal \(100\) is replaced by \(99.9999\dots\).</p>
 <p>Using nonterminating binary notation, we have a simple bijection between infinite subsets of \(\mathbb{N}\) and real numbers in (0,2]. Note that there are only \(\aleph_0\) finite subsets of \(\mathbb{N}\), as we can enumerate them in increasing order of maximum element.</p>
+</div>
+<div id='cf' class='popup' onclick="this.style.display='none'">
+<h2>Continued Fractions</h2>
+<p>A regular continued fraction is a radix-independent way of representing a real number that encodes good rational approximations. It is an integer giving the floor of the number followed by a possibly infinite sequence of positive integers: \[a_0 + \cfrac{1}{a_1 + \cfrac{1}{a_2 + \cfrac{1}{a_3 + \cfrac{1}{\dots}}}}\] A real number is rational exactly when its regular continued fraction terminates. If we truncate a continued fraction, the result is a rational that is a good approximation of the number, in fact a better rational approximation than any with a smaller denominator.</p>
+<p>The following procedure computes the rational value of the truncated continued fraction:</p>
+<ul>
+<li>\(i\leftarrow -1\qquad n_{-2},d_{-2},n_{-1},d_{-1} \leftarrow 0,1,1,0\)</li>
+<li>Repeat:\(\qquad i\leftarrow i+1\qquad n_{i},d_{i} \leftarrow n_{i-2}+a_i n_{i-1},d_{i-2}+a_i d_{i-1}\)</li>
+<li>The rational after ingesting \(a_i\) is \(\frac{n_i}{d_i}\)</li>
+</ul>
+  
+<p>Assuming you can compute exactly, successive terms of the regular continued fraction for the real number \(x_0\) are computed as follows:</p>
+<ul>
+<li>\(i\leftarrow 0\)</li>
+<li>Repeat:<li>
+<li>\(\qquad a_i\leftarrow \lfloor x_i\rfloor\)</li>
+<li>\(\qquad d\leftarrow x_i-a_i\)</li>
+<li>\(\qquad\text{If}\ d=0,\ \text{terminate.}\qquad\text{Else}\ i\leftarrow i+1\qquad x_i\leftarrow\frac{1}{d}\)</li>
+</ul>
 </div>
 </body>
 </html>
