@@ -587,8 +587,8 @@ ul {
 <p>A regular continued fraction is a radix-independent way of representing a real number that encodes good rational approximations. It is an integer giving the floor of the number followed by a possibly infinite sequence of positive integers: \[a_0 + \cfrac{1}{a_1 + \cfrac{1}{a_2 + \cfrac{1}{a_3 + \cfrac{1}{\dots}}}}\] A real number is rational exactly when its regular continued fraction terminates. If we truncate a continued fraction, the result is a rational that is a good approximation of the number, in fact a better rational approximation than any with a smaller denominator.</p>
 <p>The following procedure computes the rational value of the truncated continued fraction:</p>
 <ul>
-<li>\(i\leftarrow -1\qquad n_{-2},d_{-2},n_{-1},d_{-1} \leftarrow 0,1,1,0\)</li>
-<li>Repeat:\(\qquad i\leftarrow i+1\qquad n_{i},d_{i} \leftarrow n_{i-2}+a_i n_{i-1},d_{i-2}+a_i d_{i-1}\)</li>
+<li>\(i\ \leftarrow\ -1\quad\qquad n_{-2},\ d_{-2},\ n_{-1},\ d_{-1}\quad\leftarrow\quad 0,\ 1,\ 1,\ 0\)</li>
+<li>Repeat:\(\quad\qquad i\ \leftarrow\ i+1\quad\qquad n_{i},\ d_{i}\quad\leftarrow\quad n_{i-2}+a_i n_{i-1},\ d_{i-2}+a_i d_{i-1}\)</li>
 <li>The rational after ingesting \(a_i\) is \(\frac{n_i}{d_i}\)</li>
 </ul>
   
@@ -598,7 +598,7 @@ ul {
 <li>Repeat:<li>
 <li>\(\qquad a_i\leftarrow \lfloor x_i\rfloor\)</li>
 <li>\(\qquad d\leftarrow x_i-a_i\)</li>
-<li>\(\qquad\text{If}\ d=0,\ \text{terminate.}\qquad\text{Else}\ i\leftarrow i+1\qquad x_i\leftarrow\frac{1}{d}\)</li>
+<li>\(\qquad\text{If}\ d=0,\ \text{terminate.}\qquad\text{Else}\quad i\leftarrow i+1\qquad x_i\leftarrow\frac{1}{d}\)</li>
 </ul>
 </div>
 </body>
