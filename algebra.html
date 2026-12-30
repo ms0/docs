@@ -11,10 +11,13 @@
 <script>
 
 var newmath;
+var tmath;
 
 function init() {
   newmath = document.getElementById('newmath');
+  tmath = document.getElementById('tmath');
   initmmx();
+  inituct();
 }
 
 function showpopup(o,s) {
@@ -51,7 +54,7 @@ function initmmx() {
 }
 
 function showmmx(o) {
-  var newmath = document.getElementById('newmath')
+  document.getElementById('uh').style.display='none';
   ABC = createMM();
   var D = ABC.D = math.zeros(ABC.C.size(),'dense');
   for (var i = D.size()[0]; i--;) {
@@ -87,12 +90,25 @@ function drawABD() {
   }
 }
 
+var targetclass;    // 'C' or 'T' for different treatment of matrix
+
 function tabcheck(event) {
+  var m;
   try {
-    rc = math.size(ABC.C);
+    switch (targetclass) {
+    case 'C' :
+      m = ABC.D;
+      break;
+    case 'T' :
+      m = LT;
+      break;
+    default :
+      return;
+    }
   } catch {
     return;
   }
+  var rc = math.size(m);
   var x,y;
   var d = 0;
   switch (event.key) {
@@ -138,12 +154,12 @@ function tabcheck(event) {
     targetrow = 0;
   }
   target.classList.remove('selected');
-  target = document.querySelector('.C .row'+targetrow+'.col'+targetcol);
+  target = document.querySelector('.'+targetclass+' .row'+targetrow+'.col'+targetcol);
   target.classList.add('selected');
   highlightArowBcol(targetrow,targetcol,true);
   event.stopPropagation();
   event.preventDefault();
-  var v = ABC.D.get([targetrow,targetcol]);
+  var v = m.get([targetrow,targetcol]);
   if (v == '?') {
     v = '';
   } else {
@@ -159,19 +175,21 @@ function keystroke(event) {
   var iv = event.target.value || '?';
   try {
     v = math.fraction(iv);
-    if (v.d == 1) {
-      if (iv.length == 1 && '+-'.indexOf(iv) >= 0) throw new Error('+-');
-      v = v.s*v.n;
-    } else {
-      v = '\\frac{' + v.s*v.n + '}{' + v.d + '}';
-    }
   } catch (error) {
     v = iv;
   } finally {
   }
-  ABC.D.set([targetrow,targetcol],v);
-  drawABD();  
-  target = document.querySelector('.C .row'+targetrow+'.col'+targetcol);
+  switch (targetclass) {
+  case 'C' :
+    ABC.D.set([targetrow,targetcol],v);
+    drawABD();  
+    break;
+  case 'T' :
+    LT.set([targetrow,targetcol],v);
+    drawT();
+    break;
+  }
+  target = document.querySelector('.'+targetclass+' .row'+targetrow+'.col'+targetcol);
   target.classList.add('selected');
   highlightArowBcol(targetrow,targetcol,true);
 }
@@ -194,9 +212,17 @@ const colnum = /col(\d+)/
 
 function enableCInput(event) {
   var i,j;
+  var m;
   event.stopPropagation();
   event.preventDefault();
   target = event.target.closest('[class^="row"],[class*=" row"]');
+  if (target.closest('.C')) {
+    targetclass = 'C';
+    m = ABC.D;
+  } else if (target.closest('.T')) {
+    targetclass = 'T';
+    m = LT;
+  }
   keyboard.focus();
   document.querySelectorAll('.selected').forEach(
     function(o) {
@@ -210,7 +236,7 @@ function enableCInput(event) {
   targetcol = j = 1*colnum.exec(target.className)[1];
   target.classList.add('selected');
   highlightArowBcol(i,j,true);
-  var v = ABC.D.get([i,j]);
+  var v = m.get([i,j]);
   if (v == '?') {
     v = '';
   } else {
@@ -244,11 +270,147 @@ function createMM() {
   return {A:A,B:B,C:C};
 }
 
-// when select product matrix element, highlight relevant row of A and col of B
-// must call highlight whenever we rerun math2tex!
-// use classes: rowi, colj [per element]; selected; argA, argB, argC [per matrix]
-// so how do we insert these classes in the below function?
-// how about we add a dictionary argument? 
+/****************************************************************
+  Matrix transformation demonstration
+****************************************************************/
+var ucc;    // unit cube canvas
+var tcc;    // transformed cube canvas
+var det;    // determinant span
+
+function inituct() {
+  det = document.getElementById('det');
+  ucc = document.getElementById('uc');
+  tcc = document.getElementById('tuc');
+
+}
+
+var ucx;    // unit cube context
+var tcx;    // transformed cube context
+var ucw;    // width of unit cube canvas
+var uch;    // height of unit cube canvas
+
+const U = math.matrix([[1,0,0],    // unit matrix
+		       [0,1,0],
+		       [0,0,1]]);
+const V = math.matrix([[-1/2,-1/2,-1/2,-1/2,+1/2,+1/2,+1/2,+1/2],  // vertices
+		       [-1/2,-1/2,+1/2,+1/2,-1/2,-1/2,+1/2,+1/2],
+		       [-1/2,+1/2,-1/2,+1/2,-1/2,+1/2,-1/2,+1/2]]);
+
+/* there are twelve edges, 3 groups of 4 parallel lines
+   each group comprises pairs of vertices with the same two coordinates
+   x group: 0-4, 1-5, 2-6, 3-7 (xor 4)
+   y group: 0-2, 1-3, 4-6, 5-7 (xor 2)
+   z group: 0-1, 2-3, 4-5, 6-7 (xor 1)
+*/
+
+const Ex = [[0,4],[1,5],[2,6],[3,7]];
+const Ey = [[0,2],[1,3],[4,6],[5,7]];
+const Ez = [[0,1],[2,3],[4,5],[6,7]];
+
+var z0;    // vertex for perspective at (0,0,z0)
+
+function xyz2xy(x,y,z) {    // unit cube should be centered at 0,0,0
+  return [x/(z0-z),y/(z0-z)];    
+}
+
+function showT(o) {
+  document.getElementById('mmx').style.display='none';
+  LT = U.clone();
+  drawT();
+  showpopup(o,'uh');
+}
+
+function drawT() {
+  var error;
+  MathJax.typesetClear([tmath]);
+  tmath.innerHTML =
+    '\\[\\class{T}{' + math2tex(LT) + '}\\]';
+  MathJax.typeset([tmath]);
+  var i,j,d,t;
+  for (i=0; i<math.size(LT)[0]; i++) {
+    for (j=0; j<math.size(LT)[1]; j++) {
+      t = document.querySelector('.T .row'+i+'.col'+j);
+      t.addEventListener('click',enableCInput);
+    }
+  }
+  MathJax.typesetClear([det]);
+  try {
+    det.innerHTML = '\\(' + math2tex(math.det(LT)) + '\\)';
+    MathJax.typeset([det]);
+  } catch (error) {
+    det.innerHTML = '?';
+    return;
+  }
+  ucw = ucc.width;
+  uch = ucc.height;
+  ucx = ucx || ucc.getContext('2d');
+  tcx = tcx || tcc.getContext('2d');
+  ucx.setTransform(1,0,0,1,ucw/2,uch/2);
+  tcx.setTransform(1,0,0,1,ucw/2,uch/2);
+  // get vertices of transformed cube
+  // perspective point twice as far from center along z axis
+  var i;
+  var TV = math.multiply(LT,V);    // transformed vertices of unit cube
+  z0 = 2*math.max(math.abs(math.row(TV,2)));
+  z0 = math.max(z0,1);
+  var xy;
+  var mx=0,my=0;    // max absolute values
+  var col;
+  var v = [V,TV];
+  for (i=0; i<2; i++) {
+    for (col = 0; col < 8; col++) {
+      xy = getvxy(v[i],col);
+      mx = math.max(math.abs(xy[0]),mx);
+      my = math.max(math.abs(xy[1]),my);
+    }
+  }
+  // scale must allow all vertices of LT and U to appear (-mx,-my to mx,my)
+  // dimensions of canvas are -ucw/2,-uch/2 to ucw/2,uch/2
+  var s = math.min(ucw/2/mx,uch/2/my);
+  drawcube(ucx,s,V);
+  drawcube(tcx,s,TV);
+}
+
+function getvxy(v,c) {    // vertex and column
+  var x = v.get([0,c]);
+  var y = v.get([1,c]);
+  var z = v.get([2,c]);
+  return xyz2xy(x,y,z);
+}
+
+function drawedge(c,s,v,e) {    // context, scale, vertices, edge
+  var xy;
+  xy = getvxy(v,e[0]);
+  c.moveTo(s*xy[0],s*xy[1]);
+  xy = getvxy(v,e[1]);
+  c.lineTo(s*xy[0],s*xy[1]);
+}
+
+function drawcube(c,s,v) {
+  var e;
+  c.clearRect(-ucw/2,-uch/2,ucw,uch);
+  c.beginPath();
+  for (e of Ex) {
+    drawedge(c,s,v,e);
+  }
+  c.strokeStyle = 'red';
+  c.stroke();
+  c.beginPath();
+  for (e of Ey) {
+    drawedge(c,s,v,e);
+  }
+  c.strokeStyle = 'green';
+  c.stroke()
+  c.beginPath();
+  for (e of Ez) {
+    drawedge(c,s,v,e);
+  }
+  c.strokeStyle = 'blue';
+  c.stroke();
+}
+
+/****************************************************************
+****************************************************************/
 
 function showpx(o) {
   var x = document.getElementById('expr');
@@ -1039,6 +1201,9 @@ function checktree(tree) {
 [id^="C-"] {
   cursor:pointer;
 }
+[id^-"T-"] {
+  cursor:pointer;
+}
 span {
   text-decoration:underline;
   cursor:context-menu;
@@ -1055,6 +1220,12 @@ span {
   text-decoration:none;
   color:blue;
 }
+.center {
+  text-align:center;
+}
+.close {
+  cursor:pointer;
+}    
 h1 {
   text-align:center;
   font-size:18pt;
@@ -1098,6 +1269,13 @@ p.top {
   text-align:left;
   font-size:.75em;
   margin:0;
+}
+table {
+  border-spacing:12px;
+  text-align:center;
+}
+#det {
+  all:initial;
 }
 </style>
 </head>
@@ -1166,31 +1344,39 @@ so \(z = 70\div 14 = 5\), which then gives \(y=12-3z=12-15=-3\) and then \(x=3-3
 <p>This is solved by performing a sequence of <i>row operations</i> that swap two rows, multiply a row by a nonzero constant, or add a multiple of one row to another, with the goal of transforming the left-hand matrix into an identity matrix, <i>i.e.</i>, a square matrix \(\mathbf{I}\) with 1s along the diagonal and 0s everywhere else so that when multiplied with any compatible matrix leaves that matrix unchanged. The same row operations must be simultaneously applied to the right-hand matrix. In this case, we add the first row to the second row, and &minus;2 times the first row to the third row, getting \[\begin{bmatrix}1&3&2\\0&1&3\\0&-5&-1\end{bmatrix}\begin{bmatrix}x\\y\\z\end{bmatrix} = \begin{bmatrix}3\\12\\10\end{bmatrix}\] Next we add &minus;3 times the second row to the first and 5 times the second row to the third row, getting \[\begin{bmatrix}1&0&-7\\0&1&3\\0&0&14\end{bmatrix}\begin{bmatrix}x\\y\\z\end{bmatrix} = \begin{bmatrix}-33\\12\\70\end{bmatrix}\] Finally, we divide the third row by 14, then add 7 times the third row to the first row and add &minus;3 times the third row to the second row, getting \[\begin{bmatrix}1&0&0\\0&1&0\\0&0&1\end{bmatrix}\begin{bmatrix}x\\y\\z\end{bmatrix} = \begin{bmatrix}2\\-3\\5\end{bmatrix}\] and that solves the system of equations! In the general case, the row operations are performed as follows: for each column of the left-hand matrix, say column \(c\), starting with column 1 and moving forward, find a row whose first nonzero element is in column \(c\), swap it with row \(c\), divide it by that first nonzero element, and then for each row \(r\neq c\), subtract row \(c\) times the element in row \(r\) column \(c\) from row \(r\). After the last column is processed, the left-hand matrix is an identity matrix. Notice that in the example above, some of the row operations we described for the general case were skipped because they would have had no effect.</p>
 <p>&ldquo;If we apply the same row operations to an identity matrix, we get the following sequence of matrices: \[\begin{bmatrix}1&0&0\\0&1&0\\0&0&1\end{bmatrix}\qquad\begin{bmatrix}1&0&0\\1&1&0\\-2&0&1\end{bmatrix}\qquad\begin{bmatrix}-2&-3&0\\1&1&0\\3&5&1\end{bmatrix}\qquad\begin{bmatrix}-\frac{1}{2}&-\frac{1}{2}&\frac{1}{2}\\\frac{5}{14}&-\frac{1}{14}&-\frac{3}{14}\\\frac{3}{14}&\frac{5}{14}&\frac{1}{14}\end{bmatrix}\] That last matrix is the <i>inverse</i> of the matrix expressing the system of equations we started with: \[\begin{bmatrix}1&3&2\\-1&-2&1\\2&1&3\end{bmatrix}\begin{bmatrix}-\frac{1}{2}&-\frac{1}{2}&\frac{1}{2}\\\frac{5}{14}&-\frac{1}{14}&-\frac{3}{14}\\\frac{3}{14}&\frac{5}{14}&\frac{1}{14}\end{bmatrix}=\begin{bmatrix}1&0&0\\0&1&0\\0&0&1\end{bmatrix}=\begin{bmatrix}-\frac{1}{2}&-\frac{1}{2}&\frac{1}{2}\\\frac{5}{14}&-\frac{1}{14}&-\frac{3}{14}\\\frac{3}{14}&\frac{5}{14}&\frac{1}{14}\end{bmatrix}\begin{bmatrix}1&3&2\\-1&-2&1\\2&1&3\end{bmatrix}\] While matrix multiplication is not in general commutative, any square matrix <span onclick="showpopup(this,'inverse')">commutes</span> with its inverse. You may ask why we&rsquo;d want to compute the inverse of that first matrix. Well, it allows us to easily solve systems of equations with the same matrix but different constant vectors, since the solution is found just by multiplying that inverse by the constant vector:\[\text{if}\qquad\boldsymbol{A}\boldsymbol{x} = \boldsymbol{y}\qquad\text{then}\qquad\boldsymbol{x} = \mathbf{I}\boldsymbol{x} = \boldsymbol{A}^{-1}\boldsymbol{A}{x} = \boldsymbol{A}^{-1}\boldsymbol{y}\] \(\boldsymbol{A}^{-1}\) is the notation for the inverse of \(\boldsymbol{A}\).<p>
 <p>&ldquo;Not every square matrix has an inverse. In the general procedure we described above, the search for a row whose first nonzero element is in column \(c\) can fail. In that case, the matrix does not have an inverse, and the corresponding system of equations does not have a unique solution.</p>
-<p>&ldquo;A square matrix with real entries specifies a distortion of the hyperspace with the same dimension as the matrix. Every point in that hyperspace, when multiplied by the matrix, is linearly transformed to another point. The scale of that transformation is the <i>determinant</i> of the matrix. It is the hypervolume of a transformed unit hypercube (untransformed coordinates in the interval \([0,1]\) in each dimension). The determinant can be computed by the general procedure above for solving a system of linear equations. Each row operation has a value: multiplying a row by \(c\) has a value of \(1/c\); swapping rows has a value of \(-1\); adding a multiple of some row to another has a value of \(1\). The determinant of a matrix is the product of the values of all the row operations used to transform the matrix to one with 1s on the diagonal and 0s below it. But if the procedure fails, the determinant is 0. It shouldn&rsquo;t be too surprising that the determinant of the product of two matrices is the product of their determinants.&rdquo;</p>
+<p>&ldquo;A square matrix with real entries specifies a distortion of the hyperspace with the same dimension as the matrix. Every point in that hyperspace, when multiplied by the matrix, is linearly transformed to another point. The scale of that transformation is the hypervolume of a transformed <span onclick="showT(this)">unit hypercube</span>. The <i>determinant</i> of the matrix is that scale, negated if the transformation includes a reflection. It can be computed by the general procedure above for solving a system of linear equations. Each row operation has a value: multiplying a row by \(c\) has a value of \(1/c\); swapping rows has a value of \(-1\); adding a multiple of some row to another has a value of \(1\). The determinant of a matrix is the product of the values of all the row operations used to transform the matrix to one with 1s on the diagonal and 0s below it. But if the procedure fails, the determinant is 0. It shouldn&rsquo;t be too surprising that the determinant of the product of two matrices is the product of their determinants.&rdquo;</p>
 <div id="inverse" class="popup" onclick="this.style.display='none'">
 <h2>A square matrix and its inverse commute</h2>
 <p>First notice that for any \(n\times n\) square matrix \(\boldsymbol{A}\) and the \(n\times n\) identity matrix \(\mathbf{I}\), it is easy to see by direct computation that \(\boldsymbol{A}\mathbf{I} = \mathbf{I}\boldsymbol{A} = \boldsymbol{A}\). Suppose that matrix \(\boldsymbol{A}\) has a left inverse \(\boldsymbol{A}^{-1}\), so that \(\boldsymbol{A}^{-1}\boldsymbol{A} = \mathbf{I}\), and suppose \(\boldsymbol{A}^{-1}\) has a left inverse \(\boldsymbol{B}\), so \(\boldsymbol{B}\boldsymbol{A}^{-1} = \mathbf{I}\). Then, by associativity of matrix multiplication, \(\boldsymbol{B} = \boldsymbol{B}\mathbf{I} = \boldsymbol{B}(\boldsymbol{A}^{-1}\boldsymbol{A}) = (\boldsymbol{B}\boldsymbol{A}^{-1})\boldsymbol{A} = \mathbf{I}\boldsymbol{A} = \boldsymbol{A}\). In other words, if \(\boldsymbol{A}^{-1}\) has a left inverse, it is \(\boldsymbol{A}\). So, to see that \(\boldsymbol{A}\) commutes with its left inverse (thus making it a two-sided inverse so that it makes sense to just call it an inverse), all we have to do is show that that left inverse has a left inverse.</p>
 <p>Our procedure for computing an inverse performs a sequence of row operations. It turns out that each row operation is equivalent to multiplying the current matrix by a particular matrix on its left. The particular matrix is determined by the particular row operation. For a row swap, the particular matrix \(\boldsymbol{S}_{r,s}\) is just the identity matrix with its corresponding rows swapped.\[\boldsymbol{S}_{2,3}=\begin{bmatrix}1&0&0\\0&0&1\\0&1&0\end{bmatrix}=\boldsymbol{S}_{3,2}\] This row swap matrix is clearly its own inverse. For multiplying a row by a nonzero constant, the particular matrix \(\boldsymbol{M}_{r,m}\) is an identity matrix but with the 1 in the corresponding row multiplied by the nonzero constant. The inverse of this row-multiplying matrix is another row-multiplying matrix but with the 1 in the corresponding row divided by the nonzero constant, \(\boldsymbol{M}_{r,\frac{1}{m}}\). \[\boldsymbol{M}_{2,\frac{1}{3}}=\begin{bmatrix}1&0&0\\0&\frac{1}{3}&0\\0&0&1\end{bmatrix}\qquad\begin{bmatrix}1&0&0\\0&3&0\\0&0&1\end{bmatrix}=\boldsymbol{M}_{2,3}\] Finally, for adding a multiple of one row to another, the particular matrix \(\boldsymbol{A}_{r,s,m}\) is the identity matrix updated with that row operation. The inverse of this row-adding matrix is another row-adding matrix but with the multiplier negated, \(\boldsymbol{A}_{r,s,-m}\). \[\boldsymbol{A}_{1,2,\frac{7}{2}}=\begin{bmatrix}1&\frac{7}{2}&0\\0&1&0\\0&0&1\end{bmatrix}\qquad\begin{bmatrix}1&-\frac{7}{2}&0\\0&1&0\\0&0&1\end{bmatrix}=\boldsymbol{A}_{1,2,-\frac{7}{2}}\]  It should be clear that each of these row operation matrices commutes with its inverse. So, performing a sequence of row operations 1 through \(m\) is equivalent to multiplying on the left by the product of the corresponding row operation matrices \(\boldsymbol{R}_m\cdots\boldsymbol{R}_1\). Associativity shows that its two-sided inverse is \(\boldsymbol{R}_1^{-1}\cdots\boldsymbol{R}_m^{-1}\), as each of the products \(\boldsymbol{R}_i\boldsymbol{R}_i^{-1}\) and \(\boldsymbol{R}_i^{-1}\boldsymbol{R}_i\) collapses to \(\mathbf{I}\). Our procedure for computing an inverse shows that the left inverse of a matrix is in fact such a product of row operations, and we&rsquo;ve just shown that that inverse has a left inverse. So it&rsquo;s a two-sided inverse.</p>
 <p>And now that we know that a square matrix commutes with its inverse, we can see, by associativity of matrix multiplication, that all the integer powers of a square matrix commute with each other. Of course, we define \(\boldsymbol{A}^0 = \mathbf{I}\), which clearly commutes with any compatible matrix. The notation \(\boldsymbol{A}^n\) means multiplying \(\mathbf{I}\) by a sequence of \(n\) occurrences of \(\boldsymbol{A}\) if \(n\) is nonnegative, and \(-n\) occurrences of \(\boldsymbol{A}^{-1}\) if \(n\) is negative. And associativity then shows that \(\boldsymbol{A}^m\boldsymbol{A}^n = \boldsymbol{A}^{m+n} = \boldsymbol{A}^n\boldsymbol{A}^m\). Even if \(\boldsymbol{A}\) doesn&rsquo;t have an inverse, this shows that the nonnegative integer powers of \(\boldsymbol{A}\) commute.</p>
 </div>
-
 <div id="exponent" class="popup" onclick="this.style.display='none'">
 <h2>Exponentiation</h2>
 <p>Exponentiation is the process of raising a base to a power called the exponent. If the exponent is a nonnegative integer, it&rsquo;s the number of times 1 is multiplied by the base. So, for example, \(2^3 = 1\times 2\times 2\times 2 = 8\), while \(2^0 = 1\). If the exponent is a negative integer, its magnitude is the number of times 1 is divided by the base. So \(2^{-3} = 1\div 2\div 2\div 2 = \frac{1}{8}\).</p>
 <p>It&rsquo;s fairly clear that for integer exponents \(b^c\times b^d = b^{c+d}\) and not hard to see that \((b^c)^d = b^{c\times d}\). If we want to maintain those equalities for rational exponents, we have to have \(b^{1/c} = \sqrt[c]{b}\), and in particular \(b^{1/2} = \sqrt{b}\). This can be problematic if the base isn&rsquo;t positive, but for positive bases, it&rsquo;s not hard to extend the definition to arbitrary real exponents.</p>
 </div>
 <div id="mmx" class="popup">
-<h2 onclick="this.parentElement.style.display='none'">Matrix multiplication exercise, click here to close</h2>
+<h2 class='close' onclick="this.parentElement.style.display='none'">Matrix multiplication exercise, click here to close</h2>
 <p>Select an element in the product matrix (initially a question mark) to input its value. Its value should be the sum of the products of the elements of the highlighted row of the first matrix with the corresponding elements of the highlighted column of the second matrix. A correct entry will turn green.</p>
 <p id='newmath'></p>
 </div>
 <div id="px" class="popup">
-<h2 onclick="this.parentElement.style.display='none'">Precedence exercise, click here to close</h2>
+<h2 class='close' onclick="this.parentElement.style.display='none'">Precedence exercise, click here to close</h2>
 <p>Here is an algebraic expression to evaluate.<p>
 <p id='expr'></p>
 <p>It combines numbers with various binary operations such as addition (\(+\)), subtraction (\(-\)), multiplication (\(&#x00d7;\)), division (\(&#x00f7;\)), and exponentiation. You can click on any \(+\), \(-\), \(&#x00d7;\), or \(&#x00f7;\) to have that operation performed; or you can click on an exponent to perform an exponentiation. But only operations that don&rsquo;t change the value of the expression will be performed.<sup>a</sup><br>For example, you can&rsquo;t perform the \(\;+\;\) in \(\;3+4&#x00d7; 5\;\) until you&rsquo;ve performed the \(\;&#x00d7;\;\) &mdash;the value of the expression is \(23\), not \(35\). Exponents have to be evaluated to a single number before the exponentiation can be performed. Parentheses disappear when they enclose a single number, except for a negative or fractional base of an exponentiation, where the parentheses only disappear when the exponentiation is evaluated. If you click on an operation and nothing happens, see if you can figure out why that operation can&rsquo;t be performed.<sup>b</sup></p>
 <p><sup>a</sup>In addition to the operations that strictly follow the precedence rules, there may be other performable operations. For example, based on the property of associativity, which both addition and multiplication possess, either \(\;+\;\) can be performed in \(\;3+4+5\;\) because \(\;(3+4)+5 = 3+(4+5)\;\). But subtraction and division are not associative, so you can&rsquo;t perform the \(\;+\;\) in \(\;3-4+5\;\).</p>
 <p><sup>b</sup>If you have a hoverable pointing device, the cursor will become a pointer when hovering over a performable operation.</p>
+</div>
+<div id="uh" class="popup">
+  <p>A unit hypercube can be viewed as the set of points in hyperspace with coordinates in the interval \([-\frac{1}{2},\frac{1}{2}]\) in each dimension.<br>For example, the picture below shows (in perspective) a three-dimensional unit hypercube (<i>aka</i> a unit cube) at the left, an editable 3&times;3 transformation matrix in the center (with its determinant computed below), and the resulting transformed cube (always a parallelepiped) on the right. Try modifying the matrix to see how it affects the transformed cube, noting that the perspective and scale of the figures may change in tandem to accommodate both cubes. (Edges of the same color are parallel.)</p>
+<p class="center close" onclick="this .parentElement.style.display='none'">Click here to close.</p>
+<h2>3D Matrix Transformation of Unit Cube</h2>
+<table>
+<tr><td><canvas id="uc"></canvas></td><td id="tmath"></td><td><canvas id="tuc"></canvas></td></tr>
+<tr><td>Unit Cube</td><td>Determinant=<span id="det"></span></td><td>Transformed Unit Cube</td></tr>
+</table>
 </div>
 </body>
 </html>
