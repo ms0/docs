@@ -101,6 +101,11 @@ function tabcheck(event) {
       m = ABC.D;
       break;
     case 'T' :
+      if (event.code == 'Space') {
+	toggletimers();
+	event.preventDefault();
+	return;
+      }
       m = LT;
       break;
     default :
@@ -339,6 +344,10 @@ function starttimers() {
 function stoptimers() {
   ztimer = ztimer && clearInterval(ztimer);
   ytimer = ytimer && clearInterval(ytimer);
+}
+
+function toggletimers() {
+  ztimer ? stoptimers() : starttimers();
 }
 
 function showT(o) {
@@ -1295,6 +1304,11 @@ h2 {
 :has(> .wrong) {background-color:pink;}
 :has(> .selected) {background-color:orange;}
 :has(> .right) {background-color:lightgreen;}
+.orange {
+  text-decoration:none;
+  cursor:inherit;
+  background-color:orange;
+}
 #keyboard {
   position:fixed;
   top:-100px;
@@ -1427,12 +1441,13 @@ so \(z = 70\div 14 = 5\), which then gives \(y=12-3z=12-15=-3\) and then \(x=3-3
 <p><sup>b</sup>If you have a hoverable pointing device, the cursor will become a pointer when hovering over a performable operation.</p>
 </div>
 <div id="uh" class="popup">
-  <p>A unit hypercube can be viewed as the set of points in hyperspace with coordinates in the interval \([-\frac{1}{2},\frac{1}{2}]\) in each dimension.<br>For example, the picture below shows (in perspective) a three-dimensional unit hypercube (<i>aka</i> a unit cube) at the left, an editable 3&times;3 transformation matrix in the center (with its determinant computed below), and the resulting transformed cube (always a parallelepiped) on the right. Try modifying the matrix to see how it affects the transformed cube, noting that the perspective and scale of the figures may change in tandem to accommodate both cubes. (Edges of the same color are parallel.)</p>
+<p>A unit hypercube can be viewed as the set of points in hyperspace with coordinates in the interval \([-\frac{1}{2},\frac{1}{2}]\) in each dimension.<br>For example, the animation below shows (in perspective) a three-dimensional unit hypercube (<i>aka</i> a unit cube) at the left, an editable 3&times;3 transformation matrix in the center (with its determinant computed below), and the resulting transformed cube (always a parallelepiped) on the right. (Edges of the same color are parallel.) Try modifying the matrix to see how it affects the transformed cube, noting that the perspective and scale of the figures may change in tandem to accommodate both cubes.</p>
+<p>Click on a matrix element to <span class='orange'>select it</span>, then modify it with the keyboard. Use backspace(s) to clear an entry (then shown as ?), and enter numeric values using digits, period, and slash. Use arrow keys and tab to navigate within the matrix, and space to toggle the animation, which is automatically stopped when a matrix entry is cleared and started when the matrix becomes fully populated.</p>
 <p class="center close" onclick="stoptimers();this.parentElement.style.display='none'">Click here to close.</p>
 <h2>3D Matrix Transformation of Unit Cube</h2>
 <table>
 <tr><td><canvas id="uc"></canvas></td><td id="tmath"></td><td><canvas id="tuc"></canvas></td></tr>
-<tr><td>Unit Cube</td><td>Determinant=<span id="det"></span></td><td>Transformed Unit Cube</td></tr>
+<tr><td>Unit Cube</td><td>Determinant: <span id="det"></span></td><td>Transformed Unit Cube</td></tr>
 </table>
 </div>
 </body>
