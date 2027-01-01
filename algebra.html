@@ -55,6 +55,7 @@ function initmmx() {
 
 function showmmx(o) {
   document.getElementById('uh').style.display='none';
+  stoptimers();
   ABC = createMM();
   var D = ABC.D = math.zeros(ABC.C.size(),'dense');
   for (var i = D.size()[0]; i--;) {
@@ -185,7 +186,7 @@ function keystroke(event) {
     drawABD();  
     break;
   case 'T' :
-    LT.set([targetrow,targetcol],v);
+    LT.set([targetrow,targetcol],v=='?' ? v : math.number(v));
     drawT();
     break;
   }
@@ -309,13 +310,42 @@ const Ez = [[0,1],[2,3],[4,5],[6,7]];
 
 var z0;    // vertex for perspective at (0,0,z0)
 
-function xyz2xy(x,y,z) {    // unit cube should be centered at 0,0,0
-  return [x/(z0-z),y/(z0-z)];    
+function xyz2xy(v) {    // unit cube should be centered at 0,0,0
+  v = math.multiply(R,v);
+  var x = v.get([0,0]);
+  var y = v.get([1,0]);
+  var z = v.get([2,0]);
+  return [x/(z0-z),y/(z0-z)];
+}
+
+// animation timers...
+
+function inczrot() {
+  zrot = (zrot+1)%INC;
+  drawcubes();
+}
+function incyrot() {
+  yrot = (yrot+1)%INC;
+}
+
+var ztimer;
+var ytimer;
+
+function starttimers() {
+  ztimer = ztimer || setInterval(inczrot,89);
+  ytimer = ytimer || setInterval(incyrot,144);
+}
+
+function stoptimers() {
+  ztimer = ztimer && clearInterval(ztimer);
+  ytimer = ytimer && clearInterval(ytimer);
 }
 
 function showT(o) {
   document.getElementById('mmx').style.display='none';
   LT = U.clone();
+  zrot = 0;
+  yrot = 0;
   drawT();
   showpopup(o,'uh');
 }
@@ -338,25 +368,55 @@ function drawT() {
     det.innerHTML = '\\(' + math2tex(math.det(LT)) + '\\)';
     MathJax.typeset([det]);
   } catch (error) {
+    stoptimers();
     det.innerHTML = '?';
     return;
   }
+  drawcubes();
+  starttimers();
+}
+
+const INC = 512;    // 2 pi / INC is unit of increment for rotations
+
+var zrot=0;    // rotation about z-axis
+var yrot=0;    // rotation about y-axis
+
+var R;    // rotation matrix for cube display
+
+function getrot() {
+  var a;
+  a = zrot*2*math.PI/INC;
+  cz = math.cos(a);
+  sz = math.sin(a);
+  a = yrot*2*math.PI/INC;
+  cy = math.cos(a);
+  sy = math.sin(a);
+  R = math.multiply(math.matrix([[cz,sz,0],
+				 [-sz,cz,0],
+				 [0,0,1]]),
+		    math.matrix([[cy,0,sy],
+				 [0,1,0],
+				 [-sy,0,cy]]));
+}
+
+function drawcubes() {
   ucw = ucc.width;
   uch = ucc.height;
   ucx = ucx || ucc.getContext('2d');
   tcx = tcx || tcc.getContext('2d');
-  ucx.setTransform(1,0,0,1,ucw/2,uch/2);
-  tcx.setTransform(1,0,0,1,ucw/2,uch/2);
+  ucx.setTransform(1,0,0,-1,ucw/2,uch/2);
+  tcx.setTransform(1,0,0,-1,ucw/2,uch/2);
   // get vertices of transformed cube
   // perspective point twice as far from center along z axis
   var i;
   var TV = math.multiply(LT,V);    // transformed vertices of unit cube
-  z0 = 2*math.max(math.abs(math.row(TV,2)));
-  z0 = math.max(z0,1);
+  z0 = 2*math.max(math.mapSlices(TV,0,math.norm));
+  z0 = math.max(z0,math.sqrt(3));
   var xy;
   var mx=0,my=0;    // max absolute values
   var col;
   var v = [V,TV];
+  getrot();
   for (i=0; i<2; i++) {
     for (col = 0; col < 8; col++) {
       xy = getvxy(v[i],col);
@@ -372,10 +432,7 @@ function drawT() {
 }
 
 function getvxy(v,c) {    // vertex and column
-  var x = v.get([0,c]);
-  var y = v.get([1,c]);
-  var z = v.get([2,c]);
-  return xyz2xy(x,y,z);
+  return xyz2xy(math.column(v,c));
 }
 
 function drawedge(c,s,v,e) {    // context, scale, vertices, edge
@@ -1371,7 +1428,7 @@ so \(z = 70\div 14 = 5\), which then gives \(y=12-3z=12-15=-3\) and then \(x=3-3
 </div>
 <div id="uh" class="popup">
   <p>A unit hypercube can be viewed as the set of points in hyperspace with coordinates in the interval \([-\frac{1}{2},\frac{1}{2}]\) in each dimension.<br>For example, the picture below shows (in perspective) a three-dimensional unit hypercube (<i>aka</i> a unit cube) at the left, an editable 3&times;3 transformation matrix in the center (with its determinant computed below), and the resulting transformed cube (always a parallelepiped) on the right. Try modifying the matrix to see how it affects the transformed cube, noting that the perspective and scale of the figures may change in tandem to accommodate both cubes. (Edges of the same color are parallel.)</p>
-<p class="center close" onclick="this .parentElement.style.display='none'">Click here to close.</p>
+<p class="center close" onclick="stoptimers();this.parentElement.style.display='none'">Click here to close.</p>
 <h2>3D Matrix Transformation of Unit Cube</h2>
 <table>
 <tr><td><canvas id="uc"></canvas></td><td id="tmath"></td><td><canvas id="tuc"></canvas></td></tr>
